@@ -5083,3 +5083,48 @@ fn max_lines_po_settles_across_sparse_partial_receipts_to_closed() {
 
     assert_po_conservation(&f, 704);
 }
+
+
+
+#[test]
+fn is_receipt_submitted_tracks_all_receipt_states_and_not_found() {
+    let f = fixture();
+    funded_flagship(&f, 260);
+
+    let partial = soroban_sdk::vec![
+        &f.env,
+        ReceiptQuantityInput {
+            line_id: 1,
+            quantity_delta: 2,
+        },
+    ];
+
+    // Submitted receipt.
+    authorized_submit(&f, 260, 1, &partial);
+
+    assert!(f.client().is_receipt_submitted(&260, &1));
+
+    // Settled receipt.
+    authorized_submit(&f, 260, 2, &partial);
+    authorized_settle(&f, 260, 2);
+
+    assert!(!f.client().is_receipt_submitted(&260, &2));
+
+    // Rejected receipt.
+    authorized_submit(&f, 260, 3, &partial);
+    f.client().mock_all_auths().reject_receipt(&260, &3);
+
+    assert!(!f.client().is_receipt_submitted(&260, &3));
+
+    // Missing receipt on an existing PO.
+    assert_eq!(
+        f.client().try_is_receipt_submitted(&260, &999),
+        Err(Ok(PoError::ReceiptNotFound))
+    );
+
+    // Receipt belonging to an unknown PO.
+    assert_eq!(
+        f.client().try_is_receipt_submitted(&999, &1),
+        Err(Ok(PoError::ReceiptNotFound))
+    );
+}
