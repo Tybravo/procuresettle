@@ -1079,6 +1079,20 @@ impl PoSettlement {
             .ok_or(PoError::NotFound)
     }
 
+
+                /// Returns whether a purchase order exists for the given PO ID.
+    ///
+    /// The existence check is independent of the PO's lifecycle status.
+    /// Draft, Accepted, Funded, Closed, and Cancelled POs remain registered.
+    ///
+    /// No authorization is required.
+    pub fn po_exists(env: Env, po_id: u64) -> bool {
+        extend_contract_ttl(&env);
+
+        env.storage()
+            .persistent()
+            .has(&DataKey::Header(po_id))
+    }
     /// Returns whether `po_id` is still in `Draft` status awaiting supplier acceptance.
     ///
     /// No authorization is required.
