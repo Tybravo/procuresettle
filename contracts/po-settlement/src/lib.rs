@@ -922,6 +922,21 @@ impl PoSettlement {
             .ok_or(PoError::ReceiptNotFound)
     }
 
+
+        /// Returns whether a receipt exists for the given purchase order and receipt ID.
+    ///
+    /// The existence check is independent of the receipt's lifecycle status.
+    /// Submitted, Rejected, and Settled receipts remain registered.
+    ///
+    /// No authorization is required.
+    pub fn receipt_exists(env: Env, po_id: u64, receipt_id: u64) -> bool {
+        extend_contract_ttl(&env);
+
+        env.storage()
+            .persistent()
+            .has(&DataKey::Receipt(po_id, receipt_id))
+    }
+            
     /// Returns `true` if the receipt is in `ReceiptStatus::Settled`, or `false` otherwise.
     /// No authorization is required.
     ///
